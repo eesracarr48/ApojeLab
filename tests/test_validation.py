@@ -36,3 +36,13 @@ err = abs(a6 - a3) / a3
 print(f"6-DOF/3-DOF düşey apoje: {a6:.1f} / {a3:.1f} m, fark %{err*100:.2f}")
 assert err < 0.005
 print("6-DOF testi: OK")
+
+# 4) .ork içe aktarma: örnek dosyadan okunan değerler ve OpenRocket sonucu
+from apojelab import load_ork, to_settings
+d = load_ork(motor_path("SBT-Demo.ork"))
+s = to_settings(d, m.total_mass, 2)
+assert d.name == "SBT-Demo" and s["kanatcik_sayisi"] == 3 and s["roket_boyu_cm"] == 260
+assert abs(s["kalkis_kutlesi_g"] - 25010) < 1 and abs(s["agirlik_merkezi_cm"] - 153.3) < 0.1
+assert s["ana_parasut_acilma_irtifasi_m"] == 500 and s["ray_egimi_derece"] == 5
+print(f".ork testi: {d.name}, {s['kalkis_kutlesi_g']:.0f} g, CG {s['agirlik_merkezi_cm']} cm, "
+      f"OpenRocket apojesi {s['openrocket_apoje_m']:.0f} m: OK")

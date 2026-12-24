@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apojelab"
-version = "0.4.0"
+version = "0.5.0"
 description = "Rocket flight simulation & apogee prediction for TEKNOFEST-class rockets"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -16,4 +16,4 @@ license = { text = "Proprietary - All rights reserved" }
 packages = ["apojelab"]
 
 [tool.setuptools.package-data]
-apojelab = ["data/*.eng"]
+apojelab = ["data/*.eng", "data/*.ork"]

@@ -24,6 +24,7 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 | **Stabilite** | Barrowman yöntemiyle basınç merkezi, statik marjin, yakıt yandıkça CG kayması ve uçuş boyunca stabilite |
 | **Monte Carlo** | Rüzgâr, sıcaklık, Cd, itki, kütle ve paraşüt belirsizlikleriyle yüzlerce uçuş: apoje dağılımı, **hedef irtifa beyanı önerisi** (±%15 bandı), şartnameye uygunluk yüzdeleri, hassasiyet analizi |
 | **Hava taraması** | Rüzgâr × sıcaklık ızgarasında apoje ve iniş noktası |
+| **OpenRocket `.ork` içe aktarma** | Tasarım (burun, gövde, kanatçık, motor yuvası, paraşütler, kütle/CG override), atış koşulları ve OpenRocket sonuçları dosyadan okunur; Cd OpenRocket apojesine göre **otomatik kalibre** edilebilir |
 | **İki hesap modu** | *Gerçek uçuş* (görev yükü ayrılır) ve *OpenRocket gibi* (tek kademeli tasarımda görev yükü rokette kalır), ayrı ayrı veya yan yana |
 
 ## Doğrulama
@@ -35,7 +36,7 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 | 6-DOF ↔ 3-DOF, rüzgârsız düşey uçuş | Apoje farkı %0.1 |
 | 6-DOF zaman adımı (0.002 / 0.005 s) | Apoje farkı 2 m |
 | Bir TEKNOFEST A2 roketi vs OpenRocket *(takım verisi yayımlanmadı)* | 3-DOF: apoje %0.0, maks. hız +%0.7, ray çıkış −%1.2, uçuş süresi +%0.1 · 6-DOF: maks. hız +%0.4, apojeye varış −%0.4 · CP +%1.5 |
-| SBT-Demo (bu repodaki kurgusal roket) vs OpenRocket, şartname Şekil 4.3 koşulları | 6-DOF (Cd 0.576): apoje 3158/3159 m, maks. hız +%0.3, ray çıkış −%0.7, apojeye varış −%0.4, uçuş süresi +%0.2, yere çarpma +%0.3, **iniş mesafesi 1484/≈1400 m (+%6)** · 3-DOF (Cd 0.544): hızlar ve süreler %1 içinde, iniş mesafesi 563 m (rüzgâra dönmeyi abartır) · CP 180.0/178 cm (+%1.1), stabilite 2.23/2.06 cal |
+| SBT-Demo (bu repodaki kurgusal roket, `apojelab/data/SBT-Demo.ork`) vs OpenRocket 24.12, şartname Şekil 4.3 koşulları | 6-DOF (Cd 0.576): apoje 3159/3159 m, maks. hız +%0.1, ray çıkış −%0.6, apojeye varış −%0.4, uçuş süresi +%0.1, yere çarpma +%0.3, **iniş mesafesi 1494/≈1400 m (+%7)** · 3-DOF (Cd 0.544): hızlar ve süreler %1 içinde, iniş mesafesi 563 m (rüzgâra dönmeyi abartır) · CP 177.6/178 cm (−%0.2), stabilite 2.02/2.06 cal |
 
 Cd, OpenRocket apojesine göre kalibre edilir; maks. hız, apojeye varış süresi, uçuş süresi ve iniş mesafesi bu kalibrasyondan bağımsız kontrollerdir. Paraşütle iniş sırasındaki sürüklenme 6-DOF'ta OpenRocket'la %1 içinde örtüşür; kalan iniş mesafesi farkı yükselişteki rüzgâra dönmeden gelir.
 
@@ -65,8 +66,10 @@ apojelab/
   sim3dof.py      3-DOF uçuş fazları ve RK4 entegrasyonu
   sim6dof.py      6-DOF yükseliş (kuaterniyon) + 3 boyutlu paraşüt inişi
   stability.py    Barrowman CP, CG kayması, statik marjin
+  ork.py          OpenRocket .ork okuma
+  calibrate.py    Cd'nin OpenRocket apojesine kalibrasyonu
   plots.py        Grafikler
-  data/           Motor itki eğrileri
+  data/           Motor itki eğrileri, örnek SBT-Demo.ork
 notebooks/ApojeLab.ipynb   Form tabanlı Colab arayüzü
 tests/                     Doğrulama testleri
 ```
@@ -86,7 +89,7 @@ tests/                     Doğrulama testleri
 - [x] Monte Carlo ve hava taraması
 - [x] 6-DOF dinamik (gerçekçi rüzgâra dönme, yan rüzgâr, iniş elipsi)
 - [ ] TVC / aktif kontrol simülasyonu
-- [ ] OpenRocket `.ork` dosyasından otomatik veri okuma
+- [x] OpenRocket `.ork` dosyasından otomatik veri okuma ve Cd kalibrasyonu
 
 ## Kaynaklar
 
