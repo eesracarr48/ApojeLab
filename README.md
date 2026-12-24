@@ -23,8 +23,9 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 | **Şartname kontrolü** | Asgari irtifa, ray çıkış hızı, paraşüt iniş hızları, görev yükü iniş hızı; ✅/❌ olarak (TEKNOFEST 2026 değerleri varsayılan, formdan değiştirilebilir) |
 | **Stabilite** | Barrowman yöntemiyle basınç merkezi, statik marjin, yakıt yandıkça CG kayması ve uçuş boyunca stabilite |
 | **Monte Carlo** | Rüzgâr, sıcaklık, Cd, itki, kütle ve paraşüt belirsizlikleriyle yüzlerce uçuş: apoje dağılımı, **hedef irtifa beyanı önerisi** (±%15 bandı), şartnameye uygunluk yüzdeleri, hassasiyet analizi |
+| **Motorlar** | TEKNOFEST M1850 pakette hazır; herhangi bir `.eng` (RASP) ya da `.rse` (RockSim) dosyası yüklenebilir; ticari motorlar **thrustcurve.org'dan adıyla** (ör. *Cesaroni L1115*) ya da `.ork` dosyasındaki motor adından otomatik indirilir |
 | **Hava taraması** | Rüzgâr × sıcaklık ızgarasında apoje ve iniş noktası |
-| **OpenRocket `.ork` içe aktarma** | Tasarım (burun, gövde, kanatçık, motor yuvası, paraşütler, kütle/CG override), atış koşulları ve OpenRocket sonuçları dosyadan okunur; Cd OpenRocket apojesine göre **otomatik kalibre** edilebilir |
+| **OpenRocket `.ork` içe aktarma** | Tasarım (burun, gövde, kanatçık, motor yuvası, sürüklenme/ana/görev yükü paraşütleri, görev yükü), atış koşulları ve OpenRocket sonuçları dosyadan okunur. Kütle ve CG override yoksa **bileşenlerin malzeme ve geometrisinden hesaplanır** (50 bileşenli bir TEKNOFEST A2 roketinde kalkış kütlesi +%0.01, CG aynı). Cd, OpenRocket apojesine göre **otomatik kalibre** edilebilir |
 | **İki hesap modu** | *Gerçek uçuş* (görev yükü ayrılır) ve *OpenRocket gibi* (tek kademeli tasarımda görev yükü rokette kalır), ayrı ayrı veya yan yana |
 
 ## Doğrulama
@@ -61,12 +62,14 @@ print(simulate(rocket, motor, env, dt=0.01, dt_descent=0.05).summary())
 ```
 apojelab/
   atmosphere.py   ISA modeli (0–20 km, sıcaklık sapması)
-  motor.py        .eng okuma, itki, kütle, impuls sınıfı
+  motor.py        .eng / .rse okuma, itki, kütle, impuls sınıfı
+  thrustcurve.py  thrustcurve.org'dan itki eğrisi indirme
   rocket.py       Roket, paraşütler, görev yükü, fırlatma ortamı
   sim3dof.py      3-DOF uçuş fazları ve RK4 entegrasyonu
   sim6dof.py      6-DOF yükseliş (kuaterniyon) + 3 boyutlu paraşüt inişi
   stability.py    Barrowman CP, CG kayması, statik marjin
   ork.py          OpenRocket .ork okuma
+  ork_mass.py     Bileşen kütleleri ve CG (malzeme × geometri)
   calibrate.py    Cd'nin OpenRocket apojesine kalibrasyonu
   plots.py        Grafikler
   data/           Motor itki eğrileri, örnek SBT-Demo.ork

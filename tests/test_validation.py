@@ -46,3 +46,25 @@ assert abs(s["kalkis_kutlesi_g"] - 25010) < 1 and abs(s["agirlik_merkezi_cm"] - 
 assert s["ana_parasut_acilma_irtifasi_m"] == 500 and s["ray_egimi_derece"] == 5
 print(f".ork testi: {d.name}, {s['kalkis_kutlesi_g']:.0f} g, CG {s['agirlik_merkezi_cm']} cm, "
       f"OpenRocket apojesi {s['openrocket_apoje_m']:.0f} m: OK")
+
+# 5) Motor dosyaları: .rse (RockSim) okuma ve thrustcurve.org arama mantığı (internetsiz, sahte yanıtla)
+import base64, io, json
+rse = ('<engine-database><engine-list><engine code="L1000" dia="54." len="649." initWt="3300." propWt="1800.">'
+       '<data><eng-data t="0." f="0."/><eng-data t="0.1" f="1200."/><eng-data t="3.0" f="900."/>'
+       '<eng-data t="3.2" f="0."/></data></engine></engine-list></engine-database>')
+mr = Motor.from_bytes(rse.encode())
+assert mr.impulse_class == "L" and abs(mr.prop_mass - 1.8) < 1e-9 and abs(mr.total_impulse - 3195) < 1
+from apojelab import thrustcurve as tc
+class _R(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+def _sahte(req, timeout=20):
+    b = json.loads(req.data)
+    if req.full_url.endswith("search.json"):
+        res = [{"motorId": "x", "manufacturer": "Cesaroni Technology", "manufacturerAbbrev": "CTI",
+                "designation": "L1000-P", "dataFiles": 1}] if b.get("commonName") == "L1000" else []
+        return _R(json.dumps({"results": res}).encode())
+    return _R(json.dumps({"results": [{"data": base64.b64encode(rse.encode()).decode()}]}).encode())
+mt, sec, _ = tc.get_motor("Cesaroni L1000", opener=_sahte)
+assert sec["motorId"] == "x" and mt.impulse_class == "L"
+print(f"Motor dosyası testi: .rse {mr.name} ({mr.impulse_class}), thrustcurve araması {mt.name}: OK")

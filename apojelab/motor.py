@@ -1,4 +1,4 @@
-"""Roket motoru: RASP .eng dosyası okuma, itki ve kütle hesabı.
+"""Roket motoru: RASP .eng ve RockSim .rse dosyası okuma, itki ve kütle hesabı.
 
 .eng formatı (OpenRocket / thrustcurve.org ile aynı):
     ; yorum satırları
@@ -34,13 +34,42 @@ class Motor:
     @classmethod
     def from_eng(cls, path):
         with open(path, encoding="utf-8", errors="ignore") as f:
-            lines = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith(";")]
+            return cls.from_eng_text(f.read())
+
+    @classmethod
+    def from_eng_text(cls, text):
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith(";")]
         head = lines[0].split()
         name, dia, length = head[0], float(head[1]), float(head[2])
         prop, total = float(head[4]), float(head[5])
-        pts = [tuple(map(float, ln.split()[:2])) for ln in lines[1:]]
+        pts = [tuple(map(float, ln.split()[:2])) for ln in lines[1:] if len(ln.split()) >= 2]
         t, F = zip(*pts)
         return cls(name, t, F, prop, total, dia, length)
+
+    @classmethod
+    def from_rse_text(cls, text):
+        """RockSim .rse (XML): <engine code=.. dia[mm] len[mm] initWt[g] propWt[g]><data><eng-data t f/>"""
+        import xml.etree.ElementTree as ET
+        eng = ET.fromstring(text.strip()).find(".//engine")
+        if eng is None:
+            raise ValueError(".rse dosyasında <engine> bulunamadı")
+        pts = sorted((float(d.get("t")), float(d.get("f"))) for d in eng.iter("eng-data"))
+        t, F = zip(*pts)
+        g = lambda k: float(eng.get(k)) if eng.get(k) not in (None, "") else None
+        return cls(eng.get("code") or "motor", t, F, g("propWt") / 1000, g("initWt") / 1000, g("dia"), g("len"))
+
+    @classmethod
+    def from_bytes(cls, data, name=""):
+        """Dosya içeriğinden motor: biçim (.eng / .rse) içerikten anlaşılır."""
+        text = data.decode("utf-8", errors="ignore") if isinstance(data, (bytes, bytearray)) else data
+        if "<engine-database" in text or "<engine " in text:
+            return cls.from_rse_text(text)
+        return cls.from_eng_text(text)
+
+    @classmethod
+    def from_file(cls, path):
+        with open(path, "rb") as f:
+            return cls.from_bytes(f.read(), str(path))
 
     def thrust(self, t):
         return float(np.interp(t, self.t, self.F, left=0.0, right=0.0))
