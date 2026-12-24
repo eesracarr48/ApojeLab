@@ -21,3 +21,18 @@ err = abs(res.events["apogee"]["z"] - h_ap) / h_ap
 print(f"Vakum apojesi: sim={res.events['apogee']['z']:.2f} m, analitik={h_ap:.2f} m, hata={err*100:.3f}%")
 assert err < 0.005
 print("Vakum testi: OK")
+
+# 3) 6-DOF, rüzgârsız düşey uçuşta 3-DOF ile aynı apojeyi vermeli
+from apojelab import simulate6, motor_path
+from apojelab.stability import Geometry
+m = Motor.from_eng(motor_path("Teknofest26_M1850_Rev1.eng"))
+rk = Rocket("t", dry_mass=18, diameter=0.12, cd=0.45)
+ev = Environment(launch_alt=970, rail_length=6, rail_angle_deg=0, wind_ref=0)
+geo = Geometry(diameter=0.12, length=2.6, nose_length=0.5, nose_shape="ogive", fin_n=3,
+               fin_root=0.18, fin_tip=0.08, fin_span=0.095, fin_sweep=0.12, fin_le=2.42)
+a3 = simulate(rk, m, ev, dt=0.005, stop_at_apogee=True).events["apogee"]["z"]
+a6 = simulate6(rk, m, ev, geo, 1.533, dt=0.005, stop_at_apogee=True).events["apogee"]["z"]
+err = abs(a6 - a3) / a3
+print(f"6-DOF/3-DOF düşey apoje: {a6:.1f} / {a3:.1f} m, fark %{err*100:.2f}")
+assert err < 0.005
+print("6-DOF testi: OK")
