@@ -2,16 +2,21 @@
 from dataclasses import replace
 
 
-def calibrate_cd(rocket, run, target_apogee, lo=0.15, hi=1.2, tol=0.5, max_iter=30):
+def calibrate_cd(rocket, run, target_apogee, lo=0.05, hi=4.0, tol=None, max_iter=40):
     """İkiye bölme ile apojeyi hedefe getiren Cd'yi bulur.
 
     rocket: Rocket (cd dışındaki her şey sabit kalır)
     run: rocket -> FlightResult; apojede durması hız kazandırır (stop_at_apogee=True)
-    Dönüş: (cd, bulunan_apoje)
+    Dönüş: (cd, bulunan_apoje); Cd bir Mach tablosuysa cd yerine ölçek katsayısı döner
     """
-    apo = lambda cd: run(replace(rocket, cd=cd)).events["apogee"]["z"]
+    table = not isinstance(rocket.cd, (int, float))
+    if table:          # Mach tablosu: şeklini koru, ölçek katsayısını bul
+        lo, hi = 0.3, 3.0
+    apo = lambda k: run(replace(rocket, cd=rocket.cd_scaled(k) if table else k)).events["apogee"]["z"]
+    tol = tol or max(0.3, 2e-4 * target_apogee)   # küçük roketlerde de hassas
     if not apo(hi) <= target_apogee <= apo(lo):
-        raise ValueError(f"Hedef apoje {target_apogee:.0f} m, Cd {lo}–{hi} aralığında tutturulamıyor.")
+        raise ValueError(f"Hedef apoje {target_apogee:.0f} m, Cd {lo}–{hi} aralığında tutturulamıyor "
+                         "(kütle, motor ya da atış koşulları OpenRocket'takiyle aynı mı?).")
     for _ in range(max_iter):
         mid = (lo + hi) / 2
         z = apo(mid)

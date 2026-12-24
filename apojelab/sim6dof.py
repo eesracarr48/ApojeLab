@@ -231,6 +231,11 @@ def simulate6(rocket, motor, env, geo, cg_full, motor_aft=None, inertia_t=None,
         acc = fd(t, s)[3:6]
         log(t, s[0:3], s[3:6], float(np.linalg.norm(acc + np.array([0, 0, G0]))), phase)
         h = dt if phase == COAST else dt_descent
+        if phase in (DROGUE, MAIN):   # sert (stiff) sürükleme: adımı hız gevşeme süresine göre sınırla
+            _, _, _rho, _a = atm(s[2])
+            _V = float(np.linalg.norm(s[3:6] - wind(s[2])))
+            _k = _rho * cda(phase, _V / _a, t) * max(_V, 1.0) / m_desc(t)
+            h = max(min(dt, 0.005), min(h, 0.2 / _k)) if _k > 0 else h
         s_new = _rk4(fd, t, s, h)
         if s_new[2] <= 0:
             fr = s[2] / (s[2] - s_new[2]); sl = s + fr * (s_new - s)

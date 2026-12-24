@@ -68,3 +68,20 @@ def _sahte(req, timeout=20):
 mt, sec, _ = tc.get_motor("Cesaroni L1000", opener=_sahte)
 assert sec["motorId"] == "x" and mt.impulse_class == "L"
 print(f"Motor dosyası testi: .rse {mr.name} ({mr.impulse_class}), thrustcurve araması {mt.name}: OK")
+
+# 6) Serbest biçimli planform: trapezle aynı noktalar aynı CNα ve CP'yi vermeli
+from apojelab.stability import Geometry as _G, fin_cp as _fc
+_g = _G(diameter=0.12, length=2.6, nose_length=0.5, fin_n=3, fin_root=0.18, fin_tip=0.08,
+        fin_span=0.095, fin_sweep=0.12, fin_le=2.42)
+_gp = _G(**{**_g.__dict__, "fin_planform": ((0, 0), (0.12, 0.095), (0.2, 0.095), (0.18, 0))})
+assert all(abs(a - b) < 1e-4 for a, b in zip(_fc(_g), _fc(_gp)))
+print("Planform testi: serbest biçimli = trapez: OK")
+
+# 7) Mach–Cd tablosu: ölçekleme ve sabit Cd ile tutarlılık
+from dataclasses import replace as _rep
+_rk = Rocket("t", dry_mass=18, diameter=0.12, cd=0.45)
+_rt = _rep(_rk, cd=[(0.0, 0.45), (2.0, 0.45)])
+_a1 = simulate(_rk, m, ev, dt=0.005, stop_at_apogee=True).events["apogee"]["z"]
+_a2 = simulate(_rt, m, ev, dt=0.005, stop_at_apogee=True).events["apogee"]["z"]
+assert abs(_a1 - _a2) < 1e-6 and _rt.cd_scaled(2)[0][1] == 0.9
+print("Mach–Cd tablosu testi: düz tablo = sabit Cd: OK")

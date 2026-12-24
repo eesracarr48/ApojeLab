@@ -24,6 +24,12 @@ class Rocket:
     def ref_area(self):
         return math.pi * self.diameter ** 2 / 4
 
+    def cd_scaled(self, k):
+        """Cd'nin k katı (sabit ya da Mach tablosu)."""
+        if isinstance(self.cd, (int, float)):
+            return float(self.cd) * k
+        return [(m, c * k) for m, c in self.cd]
+
     def cd_at(self, mach):
         if isinstance(self.cd, (int, float)):
             return float(self.cd)

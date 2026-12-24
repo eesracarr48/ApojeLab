@@ -7,11 +7,11 @@ from .sim3dof import simulate, PHASE_NAMES
 from .sim6dof import simulate6
 from .stability import Geometry, cp, cg_curve, static_margin
 from .plots import OLAYLAR, ciz, _olay_noktasi
-from .ork import load_ork, to_settings, mass_check
+from .ork import load_ork, to_settings, mass_check, motor_from_sim
 from .calibrate import calibrate_cd
 from . import thrustcurve
 
-__version__ = "0.6.0"
+__version__ = "0.8.0"
 
 
 def motor_path(name):

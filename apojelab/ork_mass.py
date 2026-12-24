@@ -50,6 +50,16 @@ def _top(el, p_start, p_len, own_len):
     return off
 
 
+def fin_points(el):
+    """Kanatçık planform noktaları ((x, y), ...) — kök ön kenarından, kök y=0."""
+    if el.tag == "ellipticalfinset":
+        from .stability import elliptic_planform
+        return list(elliptic_planform(_num(el, "rootchord"), _num(el, "height")))
+    fp = el.find("finpoints")
+    pts = [(float(p.get("x")), float(p.get("y"))) for p in (fp.findall("point") if fp is not None else [])]
+    return pts
+
+
 def _nose_shell(el):
     """Burun konisi kabuğu + omuz: (kütle, ön uçtan CG)."""
     L = _num(el, "length"); R = _num(el, "aftradius", auto=0.0); t = _num(el, "thickness")
@@ -118,6 +128,23 @@ def _own(el, inner_r):
         tab = _num(el, "tabheight") * _num(el, "tablength")
         m = n * (area + tab) * t * _density(el)
         return m, cr, xc
+    if tag in ("freeformfinset", "ellipticalfinset"):
+        pts = fin_points(el)
+        n = _num(el, "fincount", 3); t = _num(el, "thickness")
+        A = mx = 0.0
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):   # çokgen alanı ve alan merkezi (x)
+            cr = x1 * y2 - x2 * y1
+            A += cr / 2; mx += (x1 + x2) * cr / 6
+        A = abs(A); xc = abs(mx) / A if A else 0.0
+        tab = _num(el, "tabheight") * _num(el, "tablength")
+        root = max(x for x, y in pts if abs(y) < 1e-9) if pts else 0.0
+        return n * (A + tab) * t * _density(el), root, xc
+    if tag == "tubefinset":
+        n = _num(el, "fincount", 6); t = _num(el, "thickness")
+        # "auto" yarıçap: komşu tüpler birbirine değer (OpenRocket kuralı)
+        sn = math.sin(math.pi / n) if n > 1 else 1.0
+        ro = _num(el, "radius", auto=inner_r * sn / (1 - sn) if n > 2 else inner_r)
+        return n * math.pi * (ro ** 2 - max(ro - t, 0) ** 2) * L * _density(el), L, L / 2
     if tag == "parachute":
         d = _num(el, "diameter"); pl = _num(el, "packedlength")
         m = math.pi * d * d / 4 * _density(el) + _num(el, "linecount") * _num(el, "linelength") * _density(el, "linematerial")
@@ -146,7 +173,7 @@ def _own(el, inner_r):
     return 0.0, L, L / 2
 
 
-def component_masses(stage, out=None):
+def component_masses(stage, out=None, x0=0.0, r_start=None, state=None):
     """Aşamadaki tüm bileşenler: [ad, kütle kg, CG m (burun ucundan), xml öğesi, ön uç m, uzunluk m]."""
     out = [] if out is None else out
 
@@ -183,9 +210,9 @@ def component_masses(stage, out=None):
                 out[i][1] = 0.0
         return top
 
-    x = 0.0
+    x = x0
     sub = stage.find("subcomponents")
-    r_prev = None
+    r_prev = r_start
     for c in sub:
         L = _num(c, "length")
         r_auto = r_prev if r_prev is not None else 0.0
@@ -195,4 +222,6 @@ def component_masses(stage, out=None):
         elif c.tag == "bodytube":
             r_prev = _num(c, "radius", auto=r_auto)
         x += L
+    if state is not None:          # çok kademeli: sonraki kademe buradan devam eder
+        state.update(x=x, r=r_prev)
     return out

@@ -132,6 +132,11 @@ def simulate(rocket, motor, env, dt=0.002, t_max=900.0, stop_at_apogee=False, dt
     while t < t_max:
         f = make_f(phase)
         h = dt if phase in (BOOST, COAST) else dt_descent
+        if phase in (DROGUE, MAIN):   # sert (stiff) sürükleme: adımı hız gevşeme süresine göre sınırla
+            _, _, _rho, _a = isa(env.launch_alt + max(y[1], 0.0), env.temp_offset)
+            _vr = math.hypot(y[2] - env.wind(y[1]), y[3])
+            _k = _rho * drag_cda(phase, _vr / _a, t) * max(_vr, 1.0) / mass(t)
+            h = max(dt, min(h, 0.2 / _k)) if _k > 0 else h
         dy = f(t, y)
         # İvmeölçer benzeri: yerçekimi hariç ivme büyüklüğü
         log(t, *y, math.hypot(dy[2], dy[3] + G0), phase)

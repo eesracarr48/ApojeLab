@@ -21,11 +21,11 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 | **Uçuş simülasyonu: 3-DOF** | Ray → itki → süzülme → sürüklenme paraşütü → ana paraşüt → iniş. ISA atmosferi (sıcaklık sapmalı), `.eng` itki eğrisi, yanan yakıtla değişen kütle, rüzgâr, RK4 entegrasyonu |
 | **Uçuş simülasyonu: 6-DOF** | Kuaterniyonla yönelim, CP'ye etki eden normal kuvvet, Barrowman aerodinamik sönümleme ve jet sönümlemesi, yakıtla değişen kütle/CG/atalet. Gerçekçi rüzgâra dönme, yan rüzgâr ve **2 boyutlu iniş elipsi** |
 | **Şartname kontrolü** | Asgari irtifa, ray çıkış hızı, paraşüt iniş hızları, görev yükü iniş hızı; ✅/❌ olarak (TEKNOFEST 2026 değerleri varsayılan, formdan değiştirilebilir) |
-| **Stabilite** | Barrowman yöntemiyle basınç merkezi, statik marjin, yakıt yandıkça CG kayması ve uçuş boyunca stabilite |
+| **Stabilite** | Barrowman yöntemiyle basınç merkezi (trapez, eliptik ve serbest biçimli kanatçık), statik marjin, yakıt yandıkça CG kayması ve uçuş boyunca stabilite |
 | **Monte Carlo** | Rüzgâr, sıcaklık, Cd, itki, kütle ve paraşüt belirsizlikleriyle yüzlerce uçuş: apoje dağılımı, **hedef irtifa beyanı önerisi** (±%15 bandı), şartnameye uygunluk yüzdeleri, hassasiyet analizi |
 | **Motorlar** | TEKNOFEST M1850 pakette hazır; herhangi bir `.eng` (RASP) ya da `.rse` (RockSim) dosyası yüklenebilir; ticari motorlar **thrustcurve.org'dan adıyla** (ör. *Cesaroni L1115*) ya da `.ork` dosyasındaki motor adından otomatik indirilir |
 | **Hava taraması** | Rüzgâr × sıcaklık ızgarasında apoje ve iniş noktası |
-| **OpenRocket `.ork` içe aktarma** | Tasarım (burun, gövde, kanatçık, motor yuvası, sürüklenme/ana/görev yükü paraşütleri, görev yükü), atış koşulları ve OpenRocket sonuçları dosyadan okunur. Kütle ve CG override yoksa **bileşenlerin malzeme ve geometrisinden hesaplanır** (50 bileşenli bir TEKNOFEST A2 roketinde kalkış kütlesi +%0.01, CG aynı). Cd, OpenRocket apojesine göre **otomatik kalibre** edilebilir |
+| **OpenRocket `.ork` içe aktarma** | Tasarım (burun, gövde, kanatçık, motor yuvası, sürüklenme/ana/görev yükü paraşütleri, görev yükü), atış koşulları ve OpenRocket sonuçları dosyadan okunur. Kütle ve CG override yoksa **bileşenlerin malzeme ve geometrisinden hesaplanır** (50 bileşenli bir TEKNOFEST A2 roketinde kalkış kütlesi +%0.01, CG aynı). Birden fazla motor konfigürasyonunda her simülasyon kendi motoruyla okunur; motorsuz üst kademe ayrılan görev yükü olarak modellenir. Kayıtlı simülasyondan OpenRocket'ın atım barutu açılma anı, 0,3 Mach CP/stabilitesi, atalet momenti ve itki eğrisi de okunur. OpenRocket'ın **Mach'a göre Cd eğrisi** kayıtlı simülasyondan okunur ve doğrudan kullanılır (kalibrasyon gerekmez); elle değer girenler Mach–Cd tablosunu `0.1:0.38, 0.5:0.40, 0.8:0.46` biçiminde yazabilir; ikisi de yoksa Cd, OpenRocket apojesine göre **otomatik kalibre** edilebilir. Trapez, eliptik ve serbest biçimli kanatçıklar tam desteklenir (CP ve 6-DOF gerçek planformla); tüp kanatçıklarda kütle hesaplanır, aerodinamik için 3-DOF kullanılır |
 | **İki hesap modu** | *Gerçek uçuş* (görev yükü ayrılır) ve *OpenRocket gibi* (tek kademeli tasarımda görev yükü rokette kalır), ayrı ayrı veya yan yana |
 
 ## Doğrulama
@@ -38,6 +38,7 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 | 6-DOF zaman adımı (0.002 / 0.005 s) | Apoje farkı 2 m |
 | Bir TEKNOFEST A2 roketi vs OpenRocket *(takım verisi yayımlanmadı)* | 3-DOF: apoje %0.0, maks. hız +%0.7, ray çıkış −%1.2, uçuş süresi +%0.1 · 6-DOF: maks. hız +%0.4, apojeye varış −%0.4 · CP +%1.5 |
 | SBT-Demo (bu repodaki kurgusal roket, `apojelab/data/SBT-Demo.ork`) vs OpenRocket 24.12, şartname Şekil 4.3 koşulları | 6-DOF (Cd 0.576): apoje 3159/3159 m, maks. hız +%0.1, ray çıkış −%0.6, apojeye varış −%0.4, uçuş süresi +%0.1, yere çarpma +%0.3, **iniş mesafesi 1494/≈1400 m (+%7)** · 3-DOF (Cd 0.544): hızlar ve süreler %1 içinde, iniş mesafesi 563 m (rüzgâra dönmeyi abartır) · CP 177.6/178 cm (−%0.2), stabilite 2.02/2.06 cal |
+| OpenRocket örnek tasarımları (tüp kanatçık, 6 motorlu kümeli model, iki kademeli görev yükü) + bir TEKNOFEST A2 roketi, **kalibrasyonsuz**, .ork'tan Mach–Cd eğrisi ve itki verisiyle | 6-DOF apoje farkı ≤ %0.9 (ses üstü Mach 1.15 dahil), maks. hız ≤ %0.9, ray çıkış ≤ %1.9, uçuş süresi ≤ %3 · kütle ≤ %1.4, CG ≤ 2 mm |
 
 Cd, OpenRocket apojesine göre kalibre edilir; maks. hız, apojeye varış süresi, uçuş süresi ve iniş mesafesi bu kalibrasyondan bağımsız kontrollerdir. Paraşütle iniş sırasındaki sürüklenme 6-DOF'ta OpenRocket'la %1 içinde örtüşür; kalan iniş mesafesi farkı yükselişteki rüzgâra dönmeden gelir.
 
@@ -93,6 +94,8 @@ tests/                     Doğrulama testleri
 - [x] 6-DOF dinamik (gerçekçi rüzgâra dönme, yan rüzgâr, iniş elipsi)
 - [ ] TVC / aktif kontrol simülasyonu
 - [x] OpenRocket `.ork` dosyasından otomatik veri okuma ve Cd kalibrasyonu
+- [x] Mach'a göre Cd (OpenRocket uçuş verisinden)
+- [ ] Gövde kaldırma kuvveti (CP'de kalan %1–4 fark)
 
 ## Kaynaklar
 
