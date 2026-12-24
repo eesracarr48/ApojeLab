@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apojelab"
+version = "0.3.0"
+description = "Rocket flight simulation & apogee prediction for TEKNOFEST-class rockets"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy", "matplotlib"]
+authors = [{ name = "Esra Acar" }]
+license = { text = "MIT" }
+
+[tool.setuptools]
+packages = ["apojelab"]
+
+[tool.setuptools.package-data]
+apojelab = ["data/*.eng"]
