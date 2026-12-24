@@ -4,7 +4,7 @@
 
 # ApojeLab
 
-**Roket uçuş simülasyonu ve apoje tahmini** — TEKNOFEST sınıfı (orta/yüksek irtifa) roketler için Python tabanlı, tarayıcıda çalışan bir analiz aracı.
+**Roket uçuş simülasyonu ve apoje tahmini** — TEKNOFEST sınıfı (orta/yüksek irtifa) roketler için 3-DOF ve 6-DOF, Python tabanlı, tarayıcıda çalışan bir analiz aracı.
 
 *Rocket flight simulation & apogee prediction for TEKNOFEST-class rockets. "Apoje" is Turkish for apogee.*
 
@@ -18,7 +18,8 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 
 | Modül | İçerik |
 |---|---|
-| **Uçuş simülasyonu** (3-DOF) | Ray → itki → süzülme → sürüklenme paraşütü → ana paraşüt → iniş. ISA atmosferi (sıcaklık sapmalı), `.eng` itki eğrisi, yanan yakıtla değişen kütle, rüzgâr, RK4 entegrasyonu |
+| **Uçuş simülasyonu: 3-DOF** | Ray → itki → süzülme → sürüklenme paraşütü → ana paraşüt → iniş. ISA atmosferi (sıcaklık sapmalı), `.eng` itki eğrisi, yanan yakıtla değişen kütle, rüzgâr, RK4 entegrasyonu |
+| **Uçuş simülasyonu: 6-DOF** | Kuaterniyonla yönelim, CP'ye etki eden normal kuvvet, Barrowman aerodinamik sönümleme ve jet sönümlemesi, yakıtla değişen kütle/CG/atalet. Gerçekçi rüzgâra dönme, yan rüzgâr ve **2 boyutlu iniş elipsi** |
 | **Şartname kontrolü** | Asgari irtifa, ray çıkış hızı, paraşüt iniş hızları, görev yükü iniş hızı; ✅/❌ olarak (TEKNOFEST 2026 değerleri varsayılan, formdan değiştirilebilir) |
 | **Stabilite** | Barrowman yöntemiyle basınç merkezi, statik marjin, yakıt yandıkça CG kayması ve uçuş boyunca stabilite |
 | **Monte Carlo** | Rüzgâr, sıcaklık, Cd, itki, kütle ve paraşüt belirsizlikleriyle yüzlerce uçuş: apoje dağılımı, **hedef irtifa beyanı önerisi** (±%15 bandı), şartnameye uygunluk yüzdeleri, hassasiyet analizi |
@@ -31,10 +32,12 @@ Kurulum gerekmez: rozete tıkla, **Çalışma zamanı → Tümünü çalıştır
 |---|---|
 | ISA yoğunluğu (0, 5, 11 km) | Tablo değerlerinden < %0.1 |
 | Sürüklemesiz düşey uçuş, analitik apoje | Fark %0.03 |
-| Bir TEKNOFEST A2 roketi vs OpenRocket *(takım verisi yayımlanmadı)* | Apoje %0.0, maks. hız +%0.7, ray çıkış hızı −%1.2, uçuş süresi +%0.1 (OpenRocket modu), CP +%1.5 |
-| SBT-Demo (bu repodaki kurgusal roket) vs OpenRocket | *Eklenecek* |
+| 6-DOF ↔ 3-DOF, rüzgârsız düşey uçuş | Apoje farkı %0.1 |
+| 6-DOF zaman adımı (0.002 / 0.005 s) | Apoje farkı 2 m |
+| Bir TEKNOFEST A2 roketi vs OpenRocket *(takım verisi yayımlanmadı)* | 3-DOF: apoje %0.0, maks. hız +%0.7, ray çıkış −%1.2, uçuş süresi +%0.1 · 6-DOF: maks. hız +%0.4, apojeye varış −%0.4 · CP +%1.5 |
+| SBT-Demo (bu repodaki kurgusal roket) vs OpenRocket, şartname Şekil 4.3 koşulları | 6-DOF (Cd 0.576): apoje 3158/3159 m, maks. hız +%0.3, ray çıkış −%0.7, apojeye varış −%0.4, uçuş süresi +%0.2, yere çarpma +%0.3, **iniş mesafesi 1484/≈1400 m (+%6)** · 3-DOF (Cd 0.544): hızlar ve süreler %1 içinde, iniş mesafesi 563 m (rüzgâra dönmeyi abartır) · CP 180.0/178 cm (+%1.1), stabilite 2.23/2.06 cal |
 
-Cd, OpenRocket apojesine göre kalibre edilir; maks. hız, apojeye varış süresi ve iniş süresi bu kalibrasyondan bağımsız kontrollerdir.
+Cd, OpenRocket apojesine göre kalibre edilir; maks. hız, apojeye varış süresi, uçuş süresi ve iniş mesafesi bu kalibrasyondan bağımsız kontrollerdir. Paraşütle iniş sırasındaki sürüklenme 6-DOF'ta OpenRocket'la %1 içinde örtüşür; kalan iniş mesafesi farkı yükselişteki rüzgâra dönmeden gelir.
 
 ## Yerelde kullanım
 
@@ -46,7 +49,7 @@ python tests/test_validation.py
 ```python
 from apojelab import Motor, Rocket, Environment, simulate, motor_path
 motor = Motor.from_eng(motor_path("Teknofest26_M1850_Rev1.eng"))
-rocket = Rocket("SBT-Demo", dry_mass=18.0, diameter=0.12, cd=0.45,
+rocket = Rocket("SBT-Demo", dry_mass=18.0, diameter=0.12, cd=0.544,
                 drogue_cda=0.8*3.1416*1.50**2/4, main_cda=0.8*3.1416*2.70**2/4, main_deploy_alt=500)
 env = Environment(launch_alt=970, rail_length=6, rail_angle_deg=5, wind_ref=6, wind_exp=0)
 print(simulate(rocket, motor, env, dt=0.01, dt_descent=0.05).summary())
@@ -59,7 +62,8 @@ apojelab/
   atmosphere.py   ISA modeli (0–20 km, sıcaklık sapması)
   motor.py        .eng okuma, itki, kütle, impuls sınıfı
   rocket.py       Roket, paraşütler, görev yükü, fırlatma ortamı
-  sim3dof.py      Uçuş fazları ve RK4 entegrasyonu
+  sim3dof.py      3-DOF uçuş fazları ve RK4 entegrasyonu
+  sim6dof.py      6-DOF yükseliş (kuaterniyon) + 3 boyutlu paraşüt inişi
   stability.py    Barrowman CP, CG kayması, statik marjin
   plots.py        Grafikler
   data/           Motor itki eğrileri
@@ -69,7 +73,8 @@ tests/                     Doğrulama testleri
 
 ## Varsayımlar ve sınırlar
 
-- **3-DOF, 2 boyutlu**: roket her an hava-göreli hıza hizalı kabul edilir (anlık weathercocking); yan rüzgâr yok, iniş dağılımı tek doğrultuda.
+- **3-DOF** 2 boyutludur ve roketin rüzgâra anında döndüğünü kabul eder; bu dönüşü abartır. Gerçekçi iniş noktası ve elips için **6-DOF** kullanılmalı.
+- **6-DOF**: yuvarlanma (roll) hareketi yok (kanatçık açısı 0 kabul); paraşütle iniş noktasal kütle olarak hesaplanır; rüzgâr türbülansı yok; atalet momenti verilmezse silindir yaklaşımıyla tahmin edilir.
 - Cd sabit veya Mach tablosu olarak girilir; transonik bölgede dikkatli kullanılmalı.
 - Barrowman gövde kaldırmasını ihmal eder (CP'yi OpenRocket'a göre ~%1–2 geride bulur).
 - Paraşütler anında açılır.
@@ -79,7 +84,7 @@ tests/                     Doğrulama testleri
 - [x] 3-DOF uçuş, şartname kontrolü
 - [x] Barrowman stabilite
 - [x] Monte Carlo ve hava taraması
-- [ ] 6-DOF dinamik (gerçek weathercocking, yan rüzgâr, iniş elipsi)
+- [x] 6-DOF dinamik (gerçekçi rüzgâra dönme, yan rüzgâr, iniş elipsi)
 - [ ] TVC / aktif kontrol simülasyonu
 - [ ] OpenRocket `.ork` dosyasından otomatik veri okuma
 
