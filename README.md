@@ -91,6 +91,6 @@ tests/                     Doğrulama testleri
 
 ## Lisans ve yazar
 
-Kod MIT lisansıyla açıktır (bkz. `LICENSE`). Motor verisi bu lisansın kapsamında değildir.
+© 2026 Esra Acar — **Tüm hakları saklıdır.** Kodu incelemek ve Colab not defterini denemek serbesttir; kopyalamak, değiştirmek veya başka projelerde kullanmak için yazılı izin gerekir (bkz. `LICENSE`). Motor verisi TEKNOFEST'e aittir.
 
 **Esra Acar** — Uçak Mühendisliği, Sivas Bilim ve Teknoloji Üniversitesi

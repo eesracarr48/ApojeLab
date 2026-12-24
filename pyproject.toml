@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["numpy", "matplotlib"]
 authors = [{ name = "Esra Acar" }]
-license = { text = "MIT" }
+license = { text = "Proprietary - All rights reserved" }
 
 [tool.setuptools]
 packages = ["apojelab"]
